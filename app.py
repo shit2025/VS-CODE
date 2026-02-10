@@ -90,8 +90,20 @@ st.sidebar.divider()
 # LLM Configuration
 st.sidebar.subheader("LLM Configuration")
 provider = st.sidebar.selectbox("Provider", ["Ollama", "OpenAI", "Claude"])
-llm_url = st.sidebar.text_input("LLM Base URL", value="http://localhost:11434")
-model = st.sidebar.text_input("Model", value="llama3")
+
+# Default URLs per provider
+_default_urls = {"Ollama": "http://localhost:11434", "OpenAI": "https://api.openai.com", "Claude": "https://api.anthropic.com"}
+_default_models = {"Ollama": "gemma3:4b", "OpenAI": "gpt-4o-mini", "Claude": "claude-sonnet-4-20250514"}
+
+llm_url = st.sidebar.text_input("LLM Base URL", value=_default_urls.get(provider, "http://localhost:11434"))
+model = st.sidebar.text_input("Model", value=_default_models.get(provider, "llama3"))
+
+# API key (only needed for cloud providers)
+if provider in ("OpenAI", "Claude"):
+    llm_api_key = st.sidebar.text_input("API Key", value="", type="password")
+else:
+    llm_api_key = ""
+    st.sidebar.caption("ℹ️ Ollama runs locally — no API key needed.")
 
 st.sidebar.divider()
 
@@ -102,7 +114,7 @@ st.sidebar.button("Export Report (stub)", disabled=True)
 
 # Create config objects
 zap_cfg = ZapConfig(base_url=zap_url, api_key=zap_key)
-llm_cfg = LlmConfig(provider=provider, base_url=llm_url, model=model)
+llm_cfg = LlmConfig(provider=provider, base_url=llm_url, model=model, api_key=llm_api_key)
 
 # Apply healthchecks after connect button press
 if st.session_state.zap_connected:
@@ -188,7 +200,7 @@ with left:
                     "role": "user",
                     "content": f"[Alert {selected_alert['id']}] {question}"
                 })
-                ans = llm_chat(llm_cfg, question, context=selected_alert)
+                ans = llm_chat(llm_cfg, question, context=selected_alert, history=st.session_state.chat)
                 st.session_state.chat.append({
                     "role": "assistant",
                     "content": ans
@@ -231,7 +243,7 @@ with right:
         
         # Get LLM response
         if st.session_state.llm_connected:
-            answer = llm_chat(llm_cfg, user_text, context=context)
+            answer = llm_chat(llm_cfg, user_text, context=context, history=st.session_state.chat)
         else:
             answer = "(LLM not connected) " + user_text
         
