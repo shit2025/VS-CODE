@@ -68,8 +68,20 @@ st.sidebar.divider()
 # LLM Configuration
 st.sidebar.subheader("LLM Configuration")
 provider = st.sidebar.selectbox("Provider", ["Ollama", "OpenAI", "Claude"])
-llm_url = st.sidebar.text_input("LLM Base URL", value="http://localhost:11434")
-model = st.sidebar.text_input("Model", value="llama3")
+
+# Default URLs per provider
+_default_urls = {"Ollama": "http://localhost:11434", "OpenAI": "https://api.openai.com", "Claude": "https://api.anthropic.com"}
+_default_models = {"Ollama": "gemma3:4b", "OpenAI": "gpt-4o-mini", "Claude": "claude-sonnet-4-20250514"}
+
+llm_url = st.sidebar.text_input("LLM Base URL", value=_default_urls.get(provider, "http://localhost:11434"))
+model = st.sidebar.text_input("Model", value=_default_models.get(provider, "llama3"))
+
+# API key (only needed for cloud providers)
+if provider in ("OpenAI", "Claude"):
+    llm_api_key = st.sidebar.text_input("API Key", value="", type="password")
+else:
+    llm_api_key = ""
+    st.sidebar.caption("ℹ️ Ollama runs locally — no API key needed.")
 
 st.sidebar.divider()
 
@@ -80,7 +92,7 @@ st.sidebar.button("Export Report (stub)", disabled=True)
 
 # Create config objects
 zap_cfg = ZapConfig(base_url=zap_url, api_key=zap_key)
-llm_cfg = LlmConfig(provider=provider, base_url=llm_url, model=model)
+llm_cfg = LlmConfig(provider=provider, base_url=llm_url, model=model, api_key=llm_api_key)
 
 # ============================================================================
 # TITLE
@@ -393,6 +405,7 @@ with left:
             ["High", "Medium", "Low", "Informational"],
             default=["High", "Medium"]
         )
+<<<<<<< HEAD
         if risk_filter:
             df = df[df["Risk"].isin(risk_filter)]
 
@@ -459,6 +472,50 @@ with left:
                             })
                             st.rerun()
 
+=======
+        st.session_state.selected_alert_id = selected
+        
+        # Find selected alert
+        selected_alert = next(a for a in alerts if a["id"] == selected)
+        
+        # Display alert details
+        st.subheader("Alert details")
+        st.write(f"**{selected_alert['name']}**")
+        st.write(f"Risk: **{selected_alert['risk']}** | Confidence: **{selected_alert['confidence']}**")
+        st.write(f"URL: `{selected_alert['url']}`")
+        
+        if selected_alert.get("param"):
+            st.write(f"Parameter: `{selected_alert['param']}`")
+        
+        st.write(f"Evidence: {selected_alert.get('evidence','')}")
+        st.write(f"CWE: {selected_alert.get('cwe','')}")
+        
+        # Action buttons
+        c1, c2, c3 = st.columns([1, 1, 2])
+        
+        with c1:
+            explain_btn = st.button("Explain w/ LLM")
+        
+        with c2:
+            st.button("Add to Report (stub)")
+        
+        if explain_btn:
+            if not st.session_state.llm_connected:
+                st.warning("LLM not connected. Click Connect LLM in the top bar.")
+            else:
+                question = "Explain this finding and provide remediation steps."
+                st.session_state.chat.append({
+                    "role": "user",
+                    "content": f"[Alert {selected_alert['id']}] {question}"
+                })
+                ans = llm_chat(llm_cfg, question, context=selected_alert, history=st.session_state.chat)
+                st.session_state.chat.append({
+                    "role": "assistant",
+                    "content": ans
+                })
+                st.rerun()
+    
+>>>>>>> LLM_Nishant
     else:
         st.info("No alerts loaded yet. Configure your target above and click **Start Scan**, or click **Load Existing Alerts**.")
 
@@ -499,7 +556,7 @@ with right:
 
         # Get LLM response
         if st.session_state.llm_connected:
-            answer = llm_chat(llm_cfg, user_text, context=context)
+            answer = llm_chat(llm_cfg, user_text, context=context, history=st.session_state.chat)
         else:
             answer = "(LLM not connected) " + user_text
 

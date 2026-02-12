@@ -37,6 +37,16 @@ class LlmConfig:
     provider: str  # "Ollama" / "OpenAI" / "Claude"
     base_url: str  # for Ollama: http://localhost:11434
     model: str
+    api_key: str = ""  # Required for OpenAI / Claude; Ollama ignores this
+    system_prompt: str = (
+        "You are a senior application-security engineer helping triage "
+        "DAST (Dynamic Application Security Testing) scan results from OWASP ZAP. "
+        "When given a scan finding, respond with:\n"
+        "1) A concise explanation of the vulnerability\n"
+        "2) Why it matters (business / security impact)\n"
+        "3) Concrete remediation steps with code examples where appropriate\n"
+        "Be precise, actionable, and reference CWE / OWASP Top-10 where relevant."
+    )
 
 
 # Test this file when run directly
