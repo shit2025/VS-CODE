@@ -405,117 +405,79 @@ with left:
             ["High", "Medium", "Low", "Informational"],
             default=["High", "Medium"]
         )
-<<<<<<< HEAD
         if risk_filter:
             df = df[df["Risk"].isin(risk_filter)]
 
         # Display table
         st.dataframe(df, use_container_width=True, height=300)
 
-        # Alert selector
+        # Alert selector (display label -> alert object)
         alert_options = {
             f"{a.get('alert', a.get('name', 'Unknown'))} [{a.get('risk', '')}] - {a.get('url', '')[:50]}": a
             for a in alerts
-            if a.get("risk", "") in risk_filter
+            if (not risk_filter) or (a.get('risk', '') in risk_filter)
         }
 
-        if alert_options:
+        if not alert_options:
+            st.info("No alerts match the current filter.")
+        else:
             selected_key = st.selectbox("Select alert for details", list(alert_options.keys())[:50])
             selected_alert = alert_options.get(selected_key)
 
-            if selected_alert:
+            if not selected_alert:
+                st.info("Please select an alert.")
+            else:
+                # Store selected alert id for other actions
                 st.session_state.selected_alert_id = str(
                     selected_alert.get("id", selected_alert.get("pluginId", ""))
                 )
 
                 # Alert details
+                st.subheader("Alert details")
                 st.markdown(f"**{selected_alert.get('alert', selected_alert.get('name', ''))}**")
-                st.markdown(f"**Risk:** {selected_alert.get('risk', 'N/A')} | "
-                           f"**Confidence:** {selected_alert.get('confidence', 'N/A')} | "
-                           f"**CWE:** {selected_alert.get('cweid', selected_alert.get('cwe', 'N/A'))}")
+                st.markdown(
+                    f"**Risk:** {selected_alert.get('risk', 'N/A')} | "
+                    f"**Confidence:** {selected_alert.get('confidence', 'N/A')} | "
+                    f"**CWE:** {selected_alert.get('cweid', selected_alert.get('cwe', 'N/A'))}"
+                )
                 st.markdown(f"**URL:** `{selected_alert.get('url', 'N/A')}`")
                 st.markdown(f"**Parameter:** `{selected_alert.get('param', 'N/A')}`")
 
                 if selected_alert.get("attack"):
                     st.markdown(f"**Attack:** `{selected_alert.get('attack')}`")
-
                 if selected_alert.get("evidence"):
                     st.markdown(f"**Evidence:** `{str(selected_alert.get('evidence'))[:200]}`")
 
-                # Expandable sections
                 if selected_alert.get("description"):
                     with st.expander("Description"):
                         st.write(selected_alert["description"])
-
                 if selected_alert.get("solution"):
                     with st.expander("Solution"):
                         st.write(selected_alert["solution"])
-
                 if selected_alert.get("reference"):
                     with st.expander("References"):
                         st.write(selected_alert["reference"])
 
                 # LLM explain button
                 if st.session_state.llm_connected:
-                    question = f"Explain this vulnerability and suggest remediation: {selected_alert.get('alert', '')} found at {selected_alert.get('url', '')} on parameter {selected_alert.get('param', 'N/A')}"
+                    question = (
+                        f"Explain this vulnerability and suggest remediation: "
+                        f"{selected_alert.get('alert', '')} found at {selected_alert.get('url', '')} "
+                        f"on parameter {selected_alert.get('param', 'N/A')}"
+                    )
                     if st.button("🤖 Explain with LLM"):
                         with st.spinner("Asking LLM..."):
-                            alert_name = selected_alert.get("alert", selected_alert.get("name", ""))
+                            alert_name = selected_alert.get('alert', selected_alert.get('name', ''))
                             st.session_state.chat.append({
                                 "role": "user",
-                                "content": f"[Alert: {alert_name}] {question}"
+                                "content": f"[Alert: {alert_name}] {question}",
                             })
                             ans = llm_chat(llm_cfg, question, context=selected_alert)
                             st.session_state.chat.append({
                                 "role": "assistant",
-                                "content": ans
+                                "content": ans,
                             })
                             st.rerun()
-
-=======
-        st.session_state.selected_alert_id = selected
-        
-        # Find selected alert
-        selected_alert = next(a for a in alerts if a["id"] == selected)
-        
-        # Display alert details
-        st.subheader("Alert details")
-        st.write(f"**{selected_alert['name']}**")
-        st.write(f"Risk: **{selected_alert['risk']}** | Confidence: **{selected_alert['confidence']}**")
-        st.write(f"URL: `{selected_alert['url']}`")
-        
-        if selected_alert.get("param"):
-            st.write(f"Parameter: `{selected_alert['param']}`")
-        
-        st.write(f"Evidence: {selected_alert.get('evidence','')}")
-        st.write(f"CWE: {selected_alert.get('cwe','')}")
-        
-        # Action buttons
-        c1, c2, c3 = st.columns([1, 1, 2])
-        
-        with c1:
-            explain_btn = st.button("Explain w/ LLM")
-        
-        with c2:
-            st.button("Add to Report (stub)")
-        
-        if explain_btn:
-            if not st.session_state.llm_connected:
-                st.warning("LLM not connected. Click Connect LLM in the top bar.")
-            else:
-                question = "Explain this finding and provide remediation steps."
-                st.session_state.chat.append({
-                    "role": "user",
-                    "content": f"[Alert {selected_alert['id']}] {question}"
-                })
-                ans = llm_chat(llm_cfg, question, context=selected_alert, history=st.session_state.chat)
-                st.session_state.chat.append({
-                    "role": "assistant",
-                    "content": ans
-                })
-                st.rerun()
-    
->>>>>>> LLM_Nishant
     else:
         st.info("No alerts loaded yet. Configure your target above and click **Start Scan**, or click **Load Existing Alerts**.")
 
